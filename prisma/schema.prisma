@@ -1,0 +1,136 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  CHEF
+  WAITER
+  BRANCH_MANAGER
+  HQ_MANAGER
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  READY
+  SERVED
+  PAID
+  DELIVERED
+  CANCELLED
+}
+
+model Branch {
+  id          Int          @id @default(autoincrement())
+  name        String       @unique
+  address     String?
+  orders      Order[]
+  reservations Reservation[]
+  menuItems   MenuItem[]
+  inventories Inventory[]
+  expenses    Expense[]
+  payrolls    Payroll[]
+  employees   User[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model User {
+  id          Int       @id @default(autoincrement())
+  email       String    @unique
+  password    String
+  name        String
+  role        UserRole  @default(CUSTOMER)
+  branch      Branch?   @relation(fields: [branchId], references: [id])
+  branchId    Int?
+  orders      Order[]
+  reservations Reservation[]
+  payrolls    Payroll[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model MenuItem {
+  id          Int       @id @default(autoincrement())
+  name        String
+  description String?
+  price       Float
+  available   Boolean   @default(true)
+  branch      Branch    @relation(fields: [branchId], references: [id])
+  branchId    Int
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Order {
+  id            Int         @id @default(autoincrement())
+  customerName  String
+  customerEmail String?
+  branch        Branch      @relation(fields: [branchId], references: [id])
+  branchId      Int
+  items         Json
+  total         Float
+  type          String
+  status        OrderStatus @default(PENDING)
+  assignedTo    User?       @relation(fields: [assignedToId], references: [id])
+  assignedToId  Int?
+  reservation   Reservation? @relation(fields: [reservationId], references: [id])
+  reservationId Int?
+  receiptNumber String      @unique @default(uuid())
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model Reservation {
+  id           Int      @id @default(autoincrement())
+  customerName String
+  customerEmail String
+  branch       Branch   @relation(fields: [branchId], references: [id])
+  branchId     Int
+  user         User?    @relation(fields: [userId], references: [id])
+  userId       Int?
+  guests       Int
+  reservedAt   DateTime
+  status       String   @default("CONFIRMED")
+  orders       Order[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Inventory {
+  id        Int      @id @default(autoincrement())
+  branch    Branch   @relation(fields: [branchId], references: [id])
+  branchId  Int
+  item      String
+  quantity  Int
+  unit      String
+  updatedAt DateTime @updatedAt
+}
+
+model Expense {
+  id        Int      @id @default(autoincrement())
+  branch    Branch   @relation(fields: [branchId], references: [id])
+  branchId  Int
+  description String
+  amount    Float
+  incurredAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model Payroll {
+  id         Int      @id @default(autoincrement())
+  branch     Branch   @relation(fields: [branchId], references: [id])
+  branchId   Int
+  employee   User     @relation(fields: [employeeId], references: [id])
+  employeeId Int
+  amount     Float
+  payDate    DateTime
+  createdAt  DateTime @default(now())
+}

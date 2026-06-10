@@ -1,0 +1,222 @@
+{
+  "info": {
+    "name": "Steakz Backend API",
+    "_postman_id": "steakz-backend-collection",
+    "description": "Postman collection for Steakz backend API (Express). Replace {{baseUrl}} with your server URL.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register (Customer)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"customer@example.com\",\n  \"password\": \"password123\",\n  \"name\": \"Test Customer\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api","auth","register"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"customer@example.com\",\n  \"password\": \"password123\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api","auth","login"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if(res.token) { pm.environment.set('jwt', res.token); pm.test('token set', () => pm.expect(res.token).to.be.a('string')); }"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Branches",
+      "item": [
+        {
+          "name": "Create Branch",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Borrowdale\",\n  \"address\": \"123 Main St\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/branches", "host": ["{{baseUrl}}"], "path": ["api","branches"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": [ "const res = pm.response.json(); if(res.data) pm.environment.set('branchId', res.data.id);" ] }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "List Branches",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{jwt}}" }], "url": { "raw": "{{baseUrl}}/api/branches", "host": ["{{baseUrl}}"], "path": ["api","branches"] } },
+          "response": []
+        },
+        {
+          "name": "Get Branch Details",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{jwt}}" }], "url": { "raw": "{{baseUrl}}/api/branches/{{branchId}}", "host": ["{{baseUrl}}"], "path": ["api","branches","{{branchId}}"] } },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "Create User (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{jwt}}" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"chef@example.com\",\n  \"password\": \"password123\",\n  \"name\": \"Chef One\",\n  \"role\": \"CHEF\",\n  \"branchId\": {{branchId}}\n}" },
+            "url": { "raw": "{{baseUrl}}/api/users", "host": ["{{baseUrl}}"], "path": ["api","users"] }
+          },
+          "event": [ { "listen": "test", "script": { "exec": [ "const res = pm.response.json(); if(res.data) pm.environment.set('userId', res.data.id);" ] } } ],
+          "response": []
+        },
+        {
+          "name": "List Users",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{jwt}}" }], "url": { "raw": "{{baseUrl}}/api/users", "host": ["{{baseUrl}}"], "path": ["api","users"] } },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Menu",
+      "item": [
+        {
+          "name": "List Menu (public)",
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/api/menu?branchId={{branchId}}", "host": ["{{baseUrl}}"], "path": ["api","menu"], "query": [{ "key": "branchId", "value": "{{branchId}}" }] } },
+          "response": []
+        },
+        {
+          "name": "Create Menu Item",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{jwt}}" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Ribeye Steak\",\n  \"description\": \"Juicy ribeye\",\n  \"price\": 19.99,\n  \"branchId\": {{branchId}}\n}" },
+            "url": { "raw": "{{baseUrl}}/api/menu", "host": ["{{baseUrl}}"], "path": ["api","menu"] }
+          },
+          "event": [ { "listen": "test", "script": { "exec": [ "const res = pm.response.json(); if(res.data) pm.environment.set('menuItemId', res.data.id);" ] } } ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Orders",
+      "item": [
+        {
+          "name": "Create Order (public)",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"customerName\": \"Guest\",\n  \"customerEmail\": \"guest@example.com\",\n  \"branchId\": {{branchId}},\n  \"items\": [{ \"id\": {{menuItemId}}, \"qty\": 1 }],\n  \"total\": 19.99,\n  \"type\": \"TAKEAWAY\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/orders", "host": ["{{baseUrl}}"], "path": ["api","orders"] }
+          },
+          "event": [ { "listen": "test", "script": { "exec": [ "const res = pm.response.json(); if(res.data) pm.environment.set('orderId', res.data.id);" ] } } ],
+          "response": []
+        },
+        {
+          "name": "List Orders (protected)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{jwt}}" }], "url": { "raw": "{{baseUrl}}/api/orders", "host": ["{{baseUrl}}"], "path": ["api","orders"] } },
+          "response": []
+        },
+        {
+          "name": "Update Order Status",
+          "request": {
+            "method": "PATCH",
+            "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{jwt}}" } ],
+            "body": { "mode": "raw", "raw": "{ \"status\": \"READY\" }" },
+            "url": { "raw": "{{baseUrl}}/api/orders/{{orderId}}/status", "host": ["{{baseUrl}}"], "path": ["api","orders","{{orderId}}","status"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Reservations",
+      "item": [
+        {
+          "name": "Create Reservation (protected)",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{jwt}}" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"branchId\": {{branchId}},\n  \"guests\": 4,\n  \"reservedAt\": \"2026-06-01T19:00:00Z\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/reservations", "host": ["{{baseUrl}}"], "path": ["api","reservations"] }
+          },
+          "event": [ { "listen": "test", "script": { "exec": [ "const res = pm.response.json(); if(res.data) pm.environment.set('reservationId', res.data.id);" ] } } ],
+          "response": []
+        },
+        {
+          "name": "List Reservations (protected)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{jwt}}" }], "url": { "raw": "{{baseUrl}}/api/reservations", "host": ["{{baseUrl}}"], "path": ["api","reservations"] } },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Inventory",
+      "item": [
+        {
+          "name": "List Inventory",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{jwt}}" }], "url": { "raw": "{{baseUrl}}/api/inventory", "host": ["{{baseUrl}}"], "path": ["api","inventory"] } },
+          "response": []
+        },
+        {
+          "name": "Create Inventory",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" },{ "key": "Authorization", "value": "Bearer {{jwt}}" }], "body": { "mode": "raw", "raw": "{ \"item\": \"Beef\", \"quantity\": 20, \"unit\": \"kg\", \"branchId\": {{branchId}} }" }, "url": { "raw": "{{baseUrl}}/api/inventory", "host": ["{{baseUrl}}"], "path": ["api","inventory"] } },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Expenses",
+      "item": [
+        {
+          "name": "Create Expense",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" },{ "key": "Authorization", "value": "Bearer {{jwt}}" }], "body": { "mode": "raw", "raw": "{ \"description\": \"Supplier invoice\", \"amount\": 150.50, \"incurredAt\": \"2026-05-20T00:00:00Z\", \"branchId\": {{branchId}} }" }, "url": { "raw": "{{baseUrl}}/api/expenses", "host": ["{{baseUrl}}"], "path": ["api","expenses"] } },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Payrolls",
+      "item": [
+        {
+          "name": "Create Payroll",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" },{ "key": "Authorization", "value": "Bearer {{jwt}}" }], "body": { "mode": "raw", "raw": "{ \"employeeId\": {{userId}}, \"amount\": 500.00, \"payDate\": \"2026-05-25T00:00:00Z\", \"branchId\": {{branchId}} }" }, "url": { "raw": "{{baseUrl}}/api/payrolls", "host": ["{{baseUrl}}"], "path": ["api","payrolls"] } },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        { "name": "Branch Report", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{jwt}}" }], "url": { "raw": "{{baseUrl}}/api/reports/branch/{{branchId}}", "host": ["{{baseUrl}}"], "path": ["api","reports","branch","{{branchId}}"] } },
+        { "name": "Company Report", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{jwt}}" }], "url": { "raw": "{{baseUrl}}/api/reports/company", "host": ["{{baseUrl}}"], "path": ["api","reports","company"] } }
+      ]
+    }
+  ],
+  "event": []
+}
